@@ -598,7 +598,7 @@
         </div>
         
         <!-- Sticker Customizer Section -->
-        <div id="sticker-customizer-section">
+        <div id="sticker-customizer-section" style="display: none;">
             <div class="customizer-content">
                 <div class="product-column">
                   <h3>Product</h3>
@@ -1083,6 +1083,55 @@
                     }
                 }
 
+                applyShape(shape) {
+                    const activeObject = this.canvas.getActiveObject();
+                    if (!activeObject || activeObject.type !== 'image') {
+                        alert('Please select an image to apply a shape.');
+                        return;
+                    }
+
+                    let clipPath = null;
+                    const width = activeObject.width;
+                    const height = activeObject.height;
+
+                    switch (shape) {
+                        case 'circle':
+                            clipPath = new fabric.Circle({
+                                radius: Math.min(width, height) / 2,
+                                originX: 'center',
+                                originY: 'center'
+                            });
+                            break;
+                        case 'square':
+                            const size = Math.min(width, height);
+                            clipPath = new fabric.Rect({
+                                width: size,
+                                height: size,
+                                originX: 'center',
+                                originY: 'center'
+                            });
+                            break;
+                        case 'rounded-corners':
+                            const cornerRadius = Math.min(width, height) * 0.1;
+                            clipPath = new fabric.Rect({
+                                width: width,
+                                height: height,
+                                rx: cornerRadius,
+                                ry: cornerRadius,
+                                originX: 'center',
+                                originY: 'center'
+                            });
+                            break;
+                        case 'contour-cut':
+                        default:
+                            clipPath = null;
+                            break;
+                    }
+                    activeObject.set('clipPath', clipPath);
+                    this.canvas.renderAll();
+                    this.saveState();
+                }
+
                 // Contextual Toolbar Functions
                 showContextualToolbar(target) {
                     if (target) {
@@ -1201,7 +1250,12 @@
 
             const removeSelected = (elements) => elements.forEach(el => el.classList.remove("selected"));
             const shapeOptions = document.querySelectorAll("#sticker-customizer-section .shape-option");
-            shapeOptions.forEach(option => option.addEventListener("click", function () { removeSelected(shapeOptions); this.classList.add("selected"); }));
+            shapeOptions.forEach(option => option.addEventListener("click", function () {
+                removeSelected(shapeOptions);
+                this.classList.add("selected");
+                const shapeValue = this.querySelector('input[name="shape"]').value;
+                editor.applyShape(shapeValue);
+            }));
             const materialOptions = document.querySelectorAll("#sticker-customizer-section .material-option");
             materialOptions.forEach(option => option.addEventListener("click", function () { removeSelected(materialOptions); this.classList.add("selected"); }));
             const sizeRows = document.querySelectorAll("#sticker-customizer-section .size-column .size-quantity-table tr");
@@ -1217,6 +1271,13 @@
             });
 
             editor.updateUIForProduct = function(productType) {
+                const customizer = document.getElementById('sticker-customizer-section');
+                if (['die-cut', 'bumper', 'decal'].includes(productType)) {
+                    customizer.style.display = 'block';
+                } else {
+                    customizer.style.display = 'none';
+                }
+
                 // Remove existing templates
                 const templateIds = ['sticker-sheet-template', 'bumper-sticker-template'];
                 this.canvas.getObjects().forEach(obj => {
@@ -1235,12 +1296,14 @@
                         const sheetWidth = this.canvas.width * 0.9;
                         const sheetHeight = sheetWidth * (9/16);
                         const stickerSheetTemplate = new fabric.Rect({
-                            width: sheetWidth, height: sheetHeight, fill: 'white',
-                            selectable: true, evented: true, id: 'sticker-sheet-template',
+                            width: sheetWidth, height: sheetHeight,
+                            fill: 'rgba(255, 255, 255, 0.05)',
+                            stroke: 'rgba(255, 255, 255, 0.3)',
+                            strokeWidth: 1,
+                            strokeDashArray: [8, 4],
+                            selectable: false, evented: false, id: 'sticker-sheet-template',
                             left: this.canvas.width / 2, top: this.canvas.height / 2,
                             originX: 'center', originY: 'center',
-                            borderColor: 'rgba(66, 133, 244, 0.8)', cornerColor: 'rgba(66, 133, 244, 0.8)',
-                            cornerSize: 12, transparentCorners: false, borderScaleFactor: 2,
                         });
                         this.canvas.add(stickerSheetTemplate);
                         stickerSheetTemplate.sendToBack();
@@ -1250,12 +1313,14 @@
                         const bumperWidth = this.canvas.width * 0.8;
                         const bumperHeight = bumperWidth / 3.83; // Approx 11.5x3 ratio
                         const bumperTemplate = new fabric.Rect({
-                            width: bumperWidth, height: bumperHeight, fill: 'white', rx: 20, ry: 20,
-                            selectable: true, evented: true, id: 'bumper-sticker-template',
+                            width: bumperWidth, height: bumperHeight, rx: 20, ry: 20,
+                            fill: 'rgba(255, 255, 255, 0.05)',
+                            stroke: 'rgba(255, 255, 255, 0.3)',
+                            strokeWidth: 1,
+                            strokeDashArray: [8, 4],
+                            selectable: false, evented: false, id: 'bumper-sticker-template',
                             left: this.canvas.width / 2, top: this.canvas.height / 2,
                             originX: 'center', originY: 'center',
-                            borderColor: 'rgba(66, 133, 244, 0.8)', cornerColor: 'rgba(66, 133, 244, 0.8)',
-                            cornerSize: 12, transparentCorners: false, borderScaleFactor: 2,
                         });
                         this.canvas.add(bumperTemplate);
                         bumperTemplate.sendToBack();
